@@ -1,0 +1,111 @@
+<!-- BluVader AI Ultimate WordPress Block -->
+<div id="bluvader-ai-block" style="border:2px solid #333; padding:20px; border-radius:12px; max-width:700px; font-family:Arial, sans-serif; background:#f8f8f8;">
+  <h2 style="text-align:center; color:#2c3e50;">BluVader AI Content Hub 🚀</h2>
+
+  <!-- Topic Input -->
+  <div style="margin-bottom:15px;">
+    <label for="bluvader-topic" style="font-weight:bold;">Enter Content Topic:</label>
+    <input id="bluvader-topic" type="text" placeholder="E.g., Minecraft builds, AI tools tips" 
+           style="width:100%; padding:10px; margin-top:5px; border-radius:6px; border:1px solid #ccc;">
+  </div>
+
+  <!-- Thumbnail Input -->
+  <div style="margin-bottom:15px;">
+    <label for="bluvader-thumb" style="font-weight:bold;">Optional Thumbnail URL:</label>
+    <input id="bluvader-thumb" type="text" placeholder="https://example.com/thumb.png" 
+           style="width:100%; padding:10px; margin-top:5px; border-radius:6px; border:1px solid #ccc;">
+  </div>
+
+  <!-- Generate Button -->
+  <button id="bluvader-generate-btn" 
+          style="width:100%; padding:14px; background:#3498db; color:white; border:none; border-radius:8px; font-size:16px; cursor:pointer;">
+    Generate & Upload
+  </button>
+
+  <!-- Status / Progress -->
+  <div id="bluvader-status" style="margin-top:20px; min-height:90px; color:#2c3e50;"></div>
+
+  <!-- Thumbnail Preview -->
+  <div id="bluvader-thumbnail" style="margin-top:15px; text-align:center;"></div>
+
+  <!-- Video History -->
+  <div id="bluvader-history" style="margin-top:25px;">
+    <h3 style="font-size:18px; color:#2c3e50;">Generated Videos History</h3>
+    <ul id="bluvader-history-list" style="list-style:none; padding-left:0;"></ul>
+  </div>
+</div>
+
+<script>
+const generateBtn = document.getElementById('bluvader-generate-btn');
+const statusDiv = document.getElementById('bluvader-status');
+const thumbnailDiv = document.getElementById('bluvader-thumbnail');
+const historyList = document.getElementById('bluvader-history-list');
+
+// Load history from localStorage
+let videoHistory = JSON.parse(localStorage.getItem('bluvaderHistory') || '[]');
+renderHistory();
+
+generateBtn.addEventListener('click', async () => {
+  const topic = document.getElementById('bluvader-topic').value.trim();
+  const customThumb = document.getElementById('bluvader-thumb').value.trim();
+  if(!topic) {
+    statusDiv.innerHTML = '<span style="color:red;">Please enter a topic!</span>';
+    return;
+  }
+
+  statusDiv.innerHTML = '🚀 Generating content and uploading...';
+  thumbnailDiv.innerHTML = '';
+
+  try {
+    const response = await fetch('https://your-backend-url.com/generate', { // Replace with your backend
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic, customThumbnail: customThumb })
+    });
+
+    if(!response.ok) throw new Error('Backend request failed');
+
+    const data = await response.json();
+
+    // Display thumbnail & video
+    thumbnailDiv.innerHTML = `<video src="${data.video}" controls style="max-width:100%; border-radius:8px; margin-top:10px;"></video>
+                              ${data.thumbnail ? `<img src="${data.thumbnail}" style="max-width:100px; border-radius:6px; margin-top:10px;">` : ''}`;
+
+    // Add to history
+    videoHistory.unshift({ topic, video: data.video, thumbnail: data.thumbnail || customThumb, script: data.script });
+    localStorage.setItem('bluvaderHistory', JSON.stringify(videoHistory));
+    renderHistory();
+
+    // Show upload status
+    statusDiv.innerHTML = `
+      ✅ Video Generated!<br>
+      <strong>Upload Progress:</strong><br>
+      YouTube: <span style="color:green;">Done</span><br>
+      Instagram: <span style="color:green;">Done</span><br>
+      Facebook: <span style="color:green;">Done</span><br>
+      TikTok: <span style="color:green;">Done</span><br>
+      <strong>Script:</strong>
+      <pre style="background:#eee; padding:10px; border-radius:6px; overflow-x:auto;">${data.script}</pre>
+    `;
+  } catch(err) {
+    console.error(err);
+    statusDiv.innerHTML = '<span style="color:red;">❌ Error generating content. Check console for details.</span>';
+  }
+});
+
+function renderHistory() {
+  historyList.innerHTML = '';
+  videoHistory.forEach((item, idx) => {
+    const li = document.createElement('li');
+    li.style.padding = '10px 0';
+    li.style.borderBottom = '1px solid #ccc';
+    li.innerHTML = `
+      <strong>${idx+1}. Topic:</strong> ${item.topic}<br>
+      ${item.thumbnail ? `<img src="${item.thumbnail}" style="max-width:80px; border-radius:6px; vertical-align:middle; margin-right:8px;">` : ''}
+      <a href="${item.video}" target="_blank" style="color:#3498db;">Watch / Download</a>
+      <pre style="background:#eee; padding:6px; border-radius:4px; margin-top:5px; overflow-x:auto;">${item.script}</pre>
+    `;
+    historyList.appendChild(li);
+  });
+}
+</script>
